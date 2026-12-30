@@ -231,10 +231,29 @@ def main():
     generation = 0
     toast_text = ""
     toast_timer = 0
+    build_r = 12
 
     while running: # main game loop
 
         _, income, unlocked_bp, reinforce_ok, core_col = core_specs[core_level - 1]
+        bp_name, bp_cost, raw_pat = blueprints[selected_bp]
+        active_stamp = np.rot90(raw_pat, bp_rot)
+        if reinforced_mode and reinforce_ok and bp_name != "Wall":
+            active_stamp = np.where(active_stamp == 1, 2, 0)
+            bp_cost *= 2
+        current_cell_size = cell_size * zoom
+        mx, my = pygame.mouse.get_pos()
+        w, h = active_stamp.shape
+        gx = int((mx - cam_x) // current_cell_size) - w // 2
+        gy = int((my - cam_y) // current_cell_size) - h // 2
+
+        in_zone = (
+            (cx - build_r <= gx) and (gx + w <= cx + build_r +1)
+            and ( cy - build_r <= gy) and (gy + h <= cy + build_r +1)
+        )
+        can_place = (
+            in_zone and ( coins  >= bp_cost) and (np.all(board[gx:gx+w, gy:gy+h][active_stamp>0] == 0))
+        )
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -324,6 +343,10 @@ def main():
                 if event.button == 1 and menu_hitbox.collidepoint(event.pos):
                     menu_open = not menu_open
 
+                elif event.button == 1 and game_state == "Build" and not menu_open and can_place:
+                    board[gx:gx+w, gy:gy+h][active_stamp > 0] = active_stamp[active_stamp >0]
+                    coins -= bp_cost
+
                 elif menu_open and load_btn_rect.collidepoint(event.pos): # menu collisions
                     path = open_file_dialog()
                     if path:
@@ -360,11 +383,12 @@ def main():
             cam_x += dx
             cam_y += dy
         cam_x, cam_y, zoom = clamp_cam(cam_x, cam_y, zoom)
-        current_cell_size = cell_size * zoom
+       
         is_erasing = right_click and not left_click
        
         if not menu_open:
             pygame.mouse.set_visible( not is_erasing)
+
 
         screen.fill(bg_color) # setup grid#
         
@@ -398,18 +422,25 @@ def main():
                 y = top_px + round((gy-start_gy) * (scaled_h / vis_h))
                 pygame.draw.line(screen, grid_color, (0, y), (1280, y))
 
+        if game_state == "Build" and 
+
+        zone_x = round((cx - build_r) * current_cell_size + cam_x)
+        zone_y = round((cy - build_r) * current_cell_size + cam_y)
+        zone_size = round((build_r *2 + 1) * current_cell_size)
+        pygame.draw.rect(screen, alive_color, (zone_x, zone_y, zone_size, zone_size), 2)
+
+
         if (left_click or right_click) and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()): # mouse click detection and where it happens
             mx, my = pygame.mouse.get_pos() # pos
             gx = int((mx - cam_x) // current_cell_size)
             gy = int((my - cam_y) // current_cell_size)
-            if 0 <= gx < grid_w and 0 <= gy < grid_h:
-                if left_click and board[gx, gy] != brush_state: 
-                    board[gx, gy] = brush_state
-                elif right_click and board[gx, gy] != 0:
-                    board[gx, gy] = 0
+            # if 0 <= gx < grid_w and 0 <= gy < grid_h:
+            #     if left_click and board[gx, gy] != brush_state: 
+            #         board[gx, gy] = brush_state
+            #     elif right_click and board[gx, gy] != 0:
+            #         board[gx, gy] = 0
 
         if is_erasing and not menu_open: # icon draws
-            mx, my = pygame.mouse.get_pos()
             screen.blit(erase_icon, (mx-12, my-16))
 
         if game_state == "Pulse": # main next gen loop
