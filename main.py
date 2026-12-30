@@ -187,6 +187,8 @@ def main():
     reinforced_mode = False
     coins = 6
 
+    bp_keys = { pygame.K_1:0, pygame.K_2:1, pygame.K_3:2, pygame.K_4:3, pygame.K_5:4}
+
     controls = [
         ("SPACE", "Play / Pause"),
         ("R", "Reset Board"),
@@ -231,16 +233,29 @@ def main():
     toast_timer = 0
 
     while running: # main game loop
+
+        _, income, unlocked_bp, reinforce_ok, core_col = core_specs[core_level - 1]
+
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
                 return
             if event.type == pygame.KEYDOWN: # pauses simulation  
-                if event.key == pygame.K_SPACE:
+
+                if game_state == "Build" and not menu_open:
+                    if event.key in bp_keys:
+                        idx = bp_keys[event.key]
+                        if idx < unlocked_bp:
+                            selected_bp = idx
+
+                elif event.key == pygame.K_SPACE:
                     if game_state == "Build":
                         game_state = "Pulse"
                         frames_remaining = 6
                         sim_timer = 0
+
+                elif event.key == pygame.K_e:
+                    reinforced_mode = not reinforced_mode
                     
                 elif event.key == pygame.K_r: 
                     board.fill(0)
@@ -308,7 +323,6 @@ def main():
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1 and menu_hitbox.collidepoint(event.pos):
                     menu_open = not menu_open
-
 
                 elif menu_open and load_btn_rect.collidepoint(event.pos): # menu collisions
                     path = open_file_dialog()
