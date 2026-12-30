@@ -21,30 +21,39 @@ def resource_path(relative_path): # for exe
     base_path = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base_path, relative_path)
 
-def update_board(board, wrap=True):
-    alive_grid = (board == 1).astype(int) 
-    if wrap:
-        neighbours = (np.roll(alive_grid, 1, axis=0) # rolls inwards from all directions and adds to fin total #no neighbours
-                    + np.roll(alive_grid, -1, axis=0)
-                    + np.roll(alive_grid, 1, axis=1) 
-                    + np.roll(alive_grid, -1, axis=1)
-                    + np.roll(np.roll(alive_grid, 1, axis=0), 1, axis=1) + np.roll(np.roll(alive_grid, -1, axis=0), 1, axis=1)
-                    + np.roll(np.roll(alive_grid, 1, axis=0), -1, axis=1) + np.roll(np.roll(alive_grid, -1, axis=0), -1, axis=1)
-                    )
-    else:
-        p = np.pad(alive_grid, 1) # stop the wrap around hard border
-        neighbours = (
-            p[:-2, :-2] + p[:-2, 1:-1] + p[:-2, 2:] + p[1:-1, :-2] + p[1:-1, 2:] + p[2:, :-2] + p[2:, 1:-1] + p[2:, 2:]
-        )
+def count_neighbours(mask):
+    grid = mask.astype(int) 
+    p = np.pad(grid, 1) # stop the wrap around hard border
+    neighbours = (
+        p[:-2, :-2] + p[:-2, 1:-1] + p[:-2, 2:] + p[1:-1, :-2] + p[1:-1, 2:] + p[2:, :-2] + p[2:, 1:-1] + p[2:, 2:]
+    )
+    return neighbours
+    
 
-    birth = (neighbours == 3) & (alive_grid == 0) # actual rules of conways gol
-    survive = (alive_grid == 1) & ((neighbours == 2) | (neighbours == 3))
-    alive = birth | survive
-    dying = (alive_grid == 1) & ((neighbours < 2) | (neighbours > 3))
+def update_board(board, generation):
+    player = (board == 1)
+    wall = board == 3
+    swarmer = board == 4
+    tank = board == 5
+    bullet = board == 6
+
+    n_player = count_neighbours(player)
+    n_enemy = count_neighbours(swarmer | tank)
+    n_total = count_neighbours(player | swarmer | tank)
 
     next_board = np.zeros_like(board) # adding all values to next frame   
-    next_board[alive] = 1
-    next_board[dying] = 2
+    next_board[wall] = 3
+    next_board[player & ((n_total == 2) | (n_total == 3))] = 1
+    next_board[swarmer & ((n_total == 2) | (n_total == 3))] = 4
+    if tank:
+        if generation % 2 ==1:
+            next_board[tank] = 5
+        else:
+            next_board[tank & ((n_total >= 2) & (n_total <= 4))] = 5
+
+    births = (n_total == 3) & (board == 0) # actual rules of conways gol
+    next_board[births & (n_player > n_enemy)] = 1
+    next_board[births & (n_player < n_enemy)] = 4
 
     return next_board
 
@@ -115,7 +124,6 @@ def main():
         ("L/R Arrow", "Step Back / Fwd"),
         ("U-Arrow", "Speed Up"),
         ("D-Arrow", "Slow Down"),
-        ("S", "Random Board"),
         ("P", "Quick Save Board"),
         ("Mouse Wheel", "Zoom In / Out"),
         ("L-Click", "Draw Cells"),
@@ -124,7 +132,6 @@ def main():
         ("T", "Title Screen"),
      
     ]
-
 
     themes = [
         ("Classic", (10,10,10), (255,255,255), (190,190,190), (60,60,60)),
@@ -142,7 +149,6 @@ def main():
     wrap_btn_rect = pygame.Rect(780, 350, 180, 46)
     color_btn_rect = pygame.Rect(1024, 350, 180, 46)
 
-
     paused = True # more vars
     zoom = 1.0
     cam_x = -view_w * cell_size
@@ -150,7 +156,7 @@ def main():
     sim_timer = 0
     sim_delay = 12
     menu_open = False
-    wrap_borders = True
+    wrap_borders = False # will prolly remove at some point
     generation = 0
     toast_text = ""
     toast_timer = 0
