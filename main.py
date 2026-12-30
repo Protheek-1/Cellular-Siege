@@ -69,6 +69,12 @@ def update_board(board, decay, generation):
     if generation % 2 == 0:
         next_board[enemy_births & (n_tank > n_swarmer)] = 5
 
+    enemies = (next_board == 4) | (next_board == 5) | (next_board == 6)
+    triggered = (count_neighbours((board ==1) | (board == 3)) >= 1) | ( count_neighbours(decay >0)>=1)
+    next_decay = np.zeros_like(decay)
+    active = enemies & (decay >1)
+    next_decay[active] = decay[active] - 1
+
     return next_board
 
 def clamp_cam(cam_x, cam_y, zoom): # stops u zooming out of playable area
@@ -199,6 +205,7 @@ def main():
                     sim_timer = 0
                     menu_open = False
                     generation = 0
+                    decay.fill(0)
 
                 elif event.key in key_brush:
                     brush_state = key_brush[event.key]
