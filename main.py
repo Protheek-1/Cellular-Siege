@@ -72,7 +72,7 @@ def update_board(board, decay, generation):
         next_board[reinforced & ((n_total == 2) | (n_total == 3))] = 2
         next_board[enemy_births & (n_tank > n_swarmer)] = 5
         next_board[player_births & (n_reinforced > n_basic)] = 2
-        
+
     next_board[enemy_births & (n_swarmer >= n_tank)] = 4
 
     enemies = (next_board == 4) | (next_board == 5) | (next_board == 6)
@@ -134,6 +134,10 @@ def get_next_save_path(folder="boards", prefix="board_"): # autoname next board 
         index+=1
     return os.path.join(folder, f"{prefix}{index}.npy") 
 
+def spawn_core(board, cx, cy):
+    board[cx -1 : cx +2, cy ] = 1
+    return board
+
 def main():
     pygame.init() # setup pygame and some vars
     screen = pygame.display.set_mode((1280, 720)) 
@@ -143,7 +147,9 @@ def main():
     menu_hitbox = pygame.Rect(1236, 15, 32, 25)
     menu_bg_surf = pygame.Surface((1280, 720), pygame.SRCALPHA)
     erase_icon = pygame.transform.invert(pygame.transform.scale_by(pygame.image.load("eraser.png").convert_alpha(), 0.05))
+    cx, cy = grid_w // 2, grid_h // 2
     board = np.zeros((grid_w, grid_h), dtype=int)
+    board = spawn_core(board, cx, cy)
     decay = np.zeros((grid_w, grid_h), dtype=int)
     title_font = pygame.font.Font(("Pixel.ttf"), 84)
     desc_font = pygame.font.Font(("Pixel.ttf"), 24)
