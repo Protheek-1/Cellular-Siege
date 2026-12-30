@@ -415,14 +415,23 @@ def main():
             scaled_h = bottom_px - top_px
             vis_w, vis_h = visible_board.shape
 
-            for gx in range(start_gx, end_gx + 1):
-                x = left_px + round((gx-start_gx) * (scaled_w / vis_w))
+            for line_x in range(start_gx, end_gx + 1):
+                x = left_px + round((line_x-start_gx) * (scaled_w / vis_w))
                 pygame.draw.line(screen, grid_color, (x, 0), (x, 720))
-            for gy in range(start_gy, end_gy + 1):
-                y = top_px + round((gy-start_gy) * (scaled_h / vis_h))
+            for line_y in range(start_gy, end_gy + 1):
+                y = top_px + round((line_y-start_gy) * (scaled_h / vis_h))
                 pygame.draw.line(screen, grid_color, (0, y), (1280, y))
 
-        if game_state == "Build" and 
+        if game_state == "Build" and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()):
+            ghost_col = (100, 215, 140) if can_place else ( 215, 80, 80)
+            for sx, sy in np.argwhere(active_stamp > 0):
+                tx, ty = gx + sx, gy + sy
+                if 0 <= tx < grid_w and 0<= ty < grid_h:
+                    px = round(tx * current_cell_size + cam_x)
+                    py = round(ty * current_cell_size + cam_y)
+                    pw = round((tx+1) * current_cell_size + cam_x) - px
+                    ph = round((ty+1) * current_cell_size + cam_y) - py
+                    pygame.draw.rect(screen, ghost_col, (px +1, py +1, pw-1, ph-1))
 
         zone_x = round((cx - build_r) * current_cell_size + cam_x)
         zone_y = round((cy - build_r) * current_cell_size + cam_y)
