@@ -31,6 +31,7 @@ def count_neighbours(mask):
     
 def update_board(board, decay, generation):
     player = (board == 1)
+    reinforced = board == 2
     wall = board == 3
     swarmer = board == 4
     tank = board == 5
@@ -42,7 +43,9 @@ def update_board(board, decay, generation):
     work[bullet & near_obs] = 4
     swarmer = (work == 4)
 
-    n_player = count_neighbours(player)
+    n_player = count_neighbours(player | reinforced)
+    n_basic = count_neighbours(player)
+    n_reinforced = count_neighbours(reinforced)
     n_tank = count_neighbours(tank)
     n_swarmer = count_neighbours(swarmer)
     n_enemy = count_neighbours(swarmer | tank)
@@ -52,30 +55,39 @@ def update_board(board, decay, generation):
     safe_bullet = bullet & (~near_obs)
     n_bullet = count_neighbours(safe_bullet)
     births = (n_total == 3) & (work == 0) # actual rules of conways gol
+    player_births = births & (n_player > n_enemy)
     enemy_births = births & (n_player < n_enemy)
     
-    next_board[(work ==0) & (n_bullet == 2) & (~near_obs)] = 6
+    next_board[(work ==0) & (n_bullet == 2)] = 6
     next_board[wall] = 3
     next_board[player & ((n_total == 2) | (n_total == 3))] = 1
     next_board[swarmer & ((n_total == 2) | (n_total == 3))] = 4
+    next_board[player_births & (n_basic >= n_reinforced)] = 1
 
     if generation % 2 ==1:
         next_board[tank] = 5
+        next_board[reinforced] = 2
     else:
         next_board[tank & ((n_total == 2) | (n_total == 3))] = 5
-   
-    next_board[births & (n_player > n_enemy)] = 1
-    next_board[enemy_births & (n_swarmer >= n_tank)] = 4
-    if generation % 2 == 0:
+        next_board[reinforced & ((n_total == 2) | (n_total == 3))] = 2
         next_board[enemy_births & (n_tank > n_swarmer)] = 5
+        next_board[player_births & (n_reinforced > n_basic)] = 2
+        
+    next_board[enemy_births & (n_swarmer >= n_tank)] = 4
 
     enemies = (next_board == 4) | (next_board == 5) | (next_board == 6)
-    triggered = (count_neighbours((board ==1) | (board == 3)) >= 1) | ( count_neighbours(decay >0)>=1)
+    triggered = (count_neighbours((board ==1) | (board ==2) | (board == 3)) >= 1) | ( count_neighbours(decay >0)>=1) | (enemies & ((board == 4) | (board ==5) | (board ==6)))
     next_decay = np.zeros_like(decay)
     active = enemies & (decay >1)
     next_decay[active] = decay[active] - 1
 
-    return next_board
+    new_hit = enemies & (decay == 0) & triggered
+    next_decay[new_hit] = 12
+    spread = enemies & (next_decay == 0) & (decay == 0) & (count_neighbours(next_decay > 0) >= 1)
+    next_decay[spread] = 12
+    next_board[enemies & (decay ==1)] = 0
+    return next_board, next_decay
+
 
 def clamp_cam(cam_x, cam_y, zoom): # stops u zooming out of playable area
     min_zoom = 1280/(grid_w * cell_size)
@@ -355,7 +367,7 @@ def main():
                 history.append(board.copy())
                 if len(history) > 100:
                     history.pop(0)
-                board = update_board(board, decay, generation)
+                board, decay = update_board(board, decay, generation)
                 generation += 1
                 sim_timer = 0
             pygame.draw.polygon(screen, (dying_color), [(20, 20), (20, 38), (36, 29)])
