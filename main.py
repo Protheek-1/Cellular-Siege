@@ -155,6 +155,13 @@ def main():
     desc_font = pygame.font.Font(("Pixel.ttf"), 24)
     hud_font = pygame.font.Font(("Pixel.ttf"), 24)
 
+    themes = [
+            ("Classic", (10,10,10), (255,255,255), (190,190,190), (60,60,60)),
+            ("Matrix", (5,14,8), (80,255,120), (30,150,65), (20, 45, 28)),
+            ("Cyber", (12,10,24), (130, 90, 220), (120, 70, 155), (38, 32, 68)),
+            ("Mocha", (234, 226, 214), (77, 53, 40), (145, 108, 78), (218, 206, 190)),
+        ]
+
     history = []
 
     blueprints = [
@@ -165,7 +172,7 @@ def main():
         ("Wall", 10, np.array([3, 3, 3])),
     ]
 
-    level_1_col = (alive_color)
+    level_1_col = (255, 255, 255)
     level_2_col = (255, 210, 60)
     level_3_col = 80, 235, 255
 
@@ -198,12 +205,7 @@ def main():
     key_brush = {pygame.K_1: 1, pygame.K_2: 2, pygame.K_3: 3, pygame.K_4: 4, pygame.K_5: 5, pygame.K_6: 6}
     brush_state = 1
 
-    themes = [
-        ("Classic", (10,10,10), (255,255,255), (190,190,190), (60,60,60)),
-        ("Matrix", (5,14,8), (80,255,120), (30,150,65), (20, 45, 28)),
-        ("Cyber", (12,10,24), (130, 90, 220), (120, 70, 155), (38, 32, 68)),
-        ("Mocha", (234, 226, 214), (77, 53, 40), (145, 108, 78), (218, 206, 190)),
-    ]
+    
     theme_index = 0
     _, bg_color, alive_color, dying_color, grid_color = themes[theme_index]
     color_palette = np.array([bg_color, alive_color, dying_color, (110, 125, 145), (255, 75, 75), (255, 165, 40), (255, 235, 60)], dtype=np.uint8)
