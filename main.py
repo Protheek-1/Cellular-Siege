@@ -29,31 +29,45 @@ def count_neighbours(mask):
     )
     return neighbours
     
-
-def update_board(board, generation):
+def update_board(board, decay, generation):
     player = (board == 1)
     wall = board == 3
     swarmer = board == 4
     tank = board == 5
     bullet = board == 6
 
+    work = board.copy()
+    obstacles = (work > 0) & (~bullet)
+    near_obs = count_neighbours(obstacles) >= 1
+    work[bullet & near_obs] = 4
+    swarmer = (work == 4)
+
     n_player = count_neighbours(player)
+    n_tank = count_neighbours(tank)
+    n_swarmer = count_neighbours(swarmer)
     n_enemy = count_neighbours(swarmer | tank)
-    n_total = count_neighbours(player | swarmer | tank)
+    n_total = n_player + n_enemy
 
     next_board = np.zeros_like(board) # adding all values to next frame   
+    safe_bullet = bullet & (~near_obs)
+    n_bullet = count_neighbours(safe_bullet)
+    births = (n_total == 3) & (work == 0) # actual rules of conways gol
+    enemy_births = births & (n_player < n_enemy)
+    
+    next_board[(work ==0) & (n_bullet == 2) & (~near_obs)] = 6
     next_board[wall] = 3
     next_board[player & ((n_total == 2) | (n_total == 3))] = 1
     next_board[swarmer & ((n_total == 2) | (n_total == 3))] = 4
-    if tank:
-        if generation % 2 ==1:
-            next_board[tank] = 5
-        else:
-            next_board[tank & ((n_total >= 2) & (n_total <= 4))] = 5
 
-    births = (n_total == 3) & (board == 0) # actual rules of conways gol
+    if generation % 2 ==1:
+        next_board[tank] = 5
+    else:
+        next_board[tank & ((n_total == 2) | (n_total == 3))] = 5
+   
     next_board[births & (n_player > n_enemy)] = 1
-    next_board[births & (n_player < n_enemy)] = 4
+    next_board[enemy_births & (n_swarmer >= n_tank)] = 4
+    if generation % 2 == 0:
+        next_board[enemy_births & (n_tank > n_swarmer)] = 5
 
     return next_board
 
@@ -112,6 +126,7 @@ def main():
     menu_bg_surf = pygame.Surface((1280, 720), pygame.SRCALPHA)
     erase_icon = pygame.transform.invert(pygame.transform.scale_by(pygame.image.load("eraser.png").convert_alpha(), 0.05))
     board = np.zeros((grid_w, grid_h), dtype=int)
+    decay = np.zeros((grid_w, grid_h), dtype=int)
     title_font = pygame.font.Font(("Pixel.ttf"), 84)
     desc_font = pygame.font.Font(("Pixel.ttf"), 24)
     hud_font = pygame.font.Font(("Pixel.ttf"), 24)
@@ -133,6 +148,9 @@ def main():
      
     ]
 
+    key_brush = {pygame.K_1: 1, pygame.K_2: 2, pygame.K_3: 3, pygame.K_4: 4, pygame.K_5: 5, pygame.K_6: 6}
+    brush_state = 1
+
     themes = [
         ("Classic", (10,10,10), (255,255,255), (190,190,190), (60,60,60)),
         ("Matrix", (5,14,8), (80,255,120), (30,150,65), (20, 45, 28)),
@@ -141,7 +159,7 @@ def main():
     ]
     theme_index = 0
     _, bg_color, alive_color, dying_color, grid_color = themes[theme_index]
-    color_palette = np.array([bg_color, alive_color, dying_color], dtype=np.uint8)
+    color_palette = np.array([bg_color, alive_color, dying_color, (110, 125, 145), (255, 75, 75), (255, 165, 40), (255, 235, 60)], dtype=np.uint8)
     SPEED_LEVELS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
     speed_index = 2
     load_btn_rect = pygame.Rect(775, 170, 380, 46)
@@ -182,6 +200,8 @@ def main():
                     menu_open = False
                     generation = 0
 
+                elif event.key in key_brush:
+                    brush_state = key_brush[event.key]
 
                 elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
                     history.append(board.copy())
@@ -259,7 +279,7 @@ def main():
                 elif menu_open and color_btn_rect.collidepoint(event.pos):
                     theme_index = (theme_index + 1) % len(themes)
                     _, bg_color, alive_color, dying_color, grid_color = themes[theme_index]
-                    color_palette = np.array([bg_color, alive_color, dying_color], dtype=np.uint8)
+                    color_palette = np.array([bg_color, alive_color, dying_color, (110, 125, 145), (255, 75, 75), (255, 165, 40), (255, 235, 60)], dtype=np.uint8)
                     
 
         left_click, middle_click, right_click = pygame.mouse.get_pressed() # cam and click controls
@@ -313,8 +333,8 @@ def main():
             gx = int((mx - cam_x) // current_cell_size)
             gy = int((my - cam_y) // current_cell_size)
             if 0 <= gx < grid_w and 0 <= gy < grid_h:
-                if left_click and board[gx, gy] != 1: 
-                    board[gx, gy] = 1
+                if left_click and board[gx, gy] != brush_state: 
+                    board[gx, gy] = brush_state
                 elif right_click and board[gx, gy] != 0:
                     board[gx, gy] = 0
 
@@ -328,7 +348,7 @@ def main():
                 history.append(board.copy())
                 if len(history) > 100:
                     history.pop(0)
-                board = update_board(board, wrap_borders)
+                board = update_board(board, decay, generation)
                 generation += 1
                 sim_timer = 0
             pygame.draw.polygon(screen, (dying_color), [(20, 20), (20, 38), (36, 29)])
