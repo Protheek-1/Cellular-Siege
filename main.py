@@ -231,7 +231,8 @@ def main():
     generation = 0
     toast_text = ""
     toast_timer = 0
-    build_r = 12
+    max_r = 21
+    min_r = 4
 
     while running: # main game loop
 
@@ -241,19 +242,7 @@ def main():
         if reinforced_mode and reinforce_ok and bp_name != "Wall":
             active_stamp = np.where(active_stamp == 1, 2, 0)
             bp_cost *= 2
-        current_cell_size = cell_size * zoom
-        mx, my = pygame.mouse.get_pos()
-        w, h = active_stamp.shape
-        gx = int((mx - cam_x) // current_cell_size) - w // 2
-        gy = int((my - cam_y) // current_cell_size) - h // 2
-
-        in_zone = (
-            (cx - build_r <= gx) and (gx + w <= cx + build_r +1)
-            and ( cy - build_r <= gy) and (gy + h <= cy + build_r +1)
-        )
-        can_place = (
-            in_zone and ( coins  >= bp_cost) and (np.all(board[gx:gx+w, gy:gy+h][active_stamp>0] == 0))
-        )
+       
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -267,31 +256,34 @@ def main():
                         if idx < unlocked_bp:
                             selected_bp = idx
 
-                elif event.key == pygame.K_SPACE:
-                    if game_state == "Build":
-                        game_state = "Pulse"
-                        frames_remaining = 6
+                    elif event.key == pygame.K_SPACE:
+                        if game_state == "Build":
+                            game_state = "Pulse"
+                            frames_remaining = 6
+                            sim_timer = 0
+
+                    elif event.key == pygame.K_e:
+                        reinforced_mode = not reinforced_mode
+                        
+                    elif event.key == pygame.K_r: 
+                        board.fill(0)
+                        paused = True
+                        cam_x = -view_w * cell_size
+                        cam_y = -view_h * cell_size
+                        zoom = 1.0
+                        zoom_factor = 1.0
+                        speed_index = 2
+                        sim_delay = 12
                         sim_timer = 0
-
-                elif event.key == pygame.K_e:
-                    reinforced_mode = not reinforced_mode
-                    
-                elif event.key == pygame.K_r: 
-                    board.fill(0)
-                    paused = True
-                    cam_x = -view_w * cell_size
-                    cam_y = -view_h * cell_size
-                    zoom = 1.0
-                    zoom_factor = 1.0
-                    speed_index = 2
-                    sim_delay = 12
-                    sim_timer = 0
-                    menu_open = False
-                    generation = 0
-                    decay.fill(0)
-
-                elif event.key in key_brush:
-                    brush_state = key_brush[event.key]
+                        menu_open = False
+                        generation = 0
+                        decay.fill(0)
+                    elif event.key == pygame.K_a:
+                        bp_rot += 1
+                    elif event.key == pygame.K_d:
+                        bp_rot += -1
+                    elif event.key == pygame.K_f:
+                        active_stamp = np.fliplr(active_stamp)
 
                 elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
                     history.append(board.copy())
@@ -389,9 +381,8 @@ def main():
         if not menu_open:
             pygame.mouse.set_visible( not is_erasing)
 
-
         screen.fill(bg_color) # setup grid#
-        
+        current_cell_size = cell_size * zoom
         start_gx = max(0, int(-cam_x // current_cell_size)) # code that draws and aligns grid and cell rects
         start_gy = max(0, int(-cam_y // current_cell_size))
         
@@ -422,6 +413,38 @@ def main():
                 y = top_px + round((line_y-start_gy) * (scaled_h / vis_h))
                 pygame.draw.line(screen, grid_color, (0, y), (1280, y))
 
+
+        inner_sq = (min_r - 0.5)**2
+        outer_sq = (max_r + 0.5)**2
+        for x in range(cx - max_r -1, cx + max_r + 2):
+            for y in range(cy - max_r -1, cy + max_r +2):
+                d_here = (x -cx)**2 + (y - cy)**2
+                in_here = inner_sq <= d_here <= outer_sq
+                d_right = (x + 1 - cx) ** 2 + (y - cy) ** 2
+                if in_here != (inner_sq <= d_right <= outer_sq):
+                    col = (200, 100, 100) if max(d_here, d_right) <= inner_sq + max_r else alive_color
+                    sx = round((x + 1) * current_cell_size + cam_x)
+                    pygame.draw.line(screen, col, (sx, round(y * current_cell_size + cam_y)), (sx, round((y + 1) * current_cell_size + cam_y)), 2)
+
+                d_down = (x - cx) ** 2 + (y + 1 - cy) ** 2
+                if in_here != (inner_sq <= d_down <= outer_sq):
+                    col = (200, 100, 100) if max(d_here, d_down) <= inner_sq + max_r else alive_color
+                    sy = round((y + 1) * current_cell_size + cam_y)
+                    pygame.draw.line(screen, col, (round(x * current_cell_size + cam_x), sy), (round((x + 1) * current_cell_size + cam_x), sy), 2)
+              
+        mx, my = pygame.mouse.get_pos()
+        w, h = active_stamp.shape
+        gx = int((mx - cam_x) // current_cell_size) - w // 2
+        gy = int((my - cam_y) // current_cell_size) - h // 2
+        
+        in_bounds = (0 <= gx) and (gx +w <= grid_w) and (0 <= gy) and (gy + h <= grid_h)
+        in_zone = False
+        if in_bounds:
+            cells = np.argwhere(active_stamp >0)
+            dists_sq = (gx + cells[:, 0] - cx) ** 2 + (gy + cells[:, 1] - cy) ** 2
+            in_zone = np.all((dists_sq >=  inner_sq) &  ( dists_sq <= outer_sq))
+        can_place = in_zone and (coins >= bp_cost) and np.all(board[gx:gx+w, gy:gy+h][active_stamp > 0] == 0)
+
         if game_state == "Build" and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()):
             ghost_col = (100, 215, 140) if can_place else ( 215, 80, 80)
             for sx, sy in np.argwhere(active_stamp > 0):
@@ -433,22 +456,11 @@ def main():
                     ph = round((ty+1) * current_cell_size + cam_y) - py
                     pygame.draw.rect(screen, ghost_col, (px +1, py +1, pw-1, ph-1))
 
-        zone_x = round((cx - build_r) * current_cell_size + cam_x)
-        zone_y = round((cy - build_r) * current_cell_size + cam_y)
-        zone_size = round((build_r *2 + 1) * current_cell_size)
-        pygame.draw.rect(screen, alive_color, (zone_x, zone_y, zone_size, zone_size), 2)
-
-
         if (left_click or right_click) and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()): # mouse click detection and where it happens
             mx, my = pygame.mouse.get_pos() # pos
             gx = int((mx - cam_x) // current_cell_size)
             gy = int((my - cam_y) // current_cell_size)
-            # if 0 <= gx < grid_w and 0 <= gy < grid_h:
-            #     if left_click and board[gx, gy] != brush_state: 
-            #         board[gx, gy] = brush_state
-            #     elif right_click and board[gx, gy] != 0:
-            #         board[gx, gy] = 0
-
+        
         if is_erasing and not menu_open: # icon draws
             screen.blit(erase_icon, (mx-12, my-16))
 
@@ -468,6 +480,7 @@ def main():
                         game_state = "Game Over"
                     else:
                         game_state = "Build"
+
             pygame.draw.polygon(screen, (dying_color), [(20, 20), (20, 38), (36, 29)])
         else:  
             pygame.draw.rect(screen, (dying_color), (20, 20, 5, 18)) # pause and unpaused symbols
