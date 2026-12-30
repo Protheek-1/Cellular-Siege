@@ -157,6 +157,29 @@ def main():
 
     history = []
 
+    blueprints = [
+        ("Block", 3, np.array([[1,1], [1,1]])),
+        ("Tub", 3, np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])),
+        ("Beehive", 5, np.array([[0,1,1,0], [1,0,0,1],[0,1,1,0]])),
+        ("Glider", 6, np.array([[0,1,0],[0,0,1], [1,1,1]])),
+        ("Wall", 10, np.array([3, 3, 3])),
+    ]
+
+    level_1_col = (alive_color)
+    level_2_col = (255, 210, 60)
+    level_3_col = 80, 235, 255
+
+    core_specs = [
+        (0, 3, 3, False, (level_1_col)),
+        (18, 6, 5, False, (level_2_col)),
+        (36, 8, 5, True, (level_3_col) )
+    ]
+    core_level = 1
+    selected_bp = 0
+    bp_rot = 0
+    reinforced_mode = False
+    coins = 6
+
     controls = [
         ("SPACE", "Play / Pause"),
         ("R", "Reset Board"),
@@ -191,7 +214,9 @@ def main():
     wrap_btn_rect = pygame.Rect(780, 350, 180, 46)
     color_btn_rect = pygame.Rect(1024, 350, 180, 46)
 
-    paused = True # more vars
+    game_state = "Build"
+    frames_remaining = 0
+    turn_number =1
     zoom = 1.0
     cam_x = -view_w * cell_size
     cam_y = -view_h * cell_size
@@ -210,7 +235,11 @@ def main():
                 return
             if event.type == pygame.KEYDOWN: # pauses simulation  
                 if event.key == pygame.K_SPACE:
-                    paused = not paused
+                    if game_state == "Build":
+                        game_state = "Pulse"
+                        frames_remaining = 6
+                        sim_timer = 0
+                    
                 elif event.key == pygame.K_r: 
                     board.fill(0)
                     paused = True
@@ -367,7 +396,7 @@ def main():
             mx, my = pygame.mouse.get_pos()
             screen.blit(erase_icon, (mx-12, my-16))
 
-        if not paused: # main next gen loop
+        if game_state == "Pulse": # main next gen loop
             sim_timer += 1
             if sim_timer >= sim_delay:
                 history.append(board.copy())
@@ -376,6 +405,13 @@ def main():
                 board, decay = update_board(board, decay, generation)
                 generation += 1
                 sim_timer = 0
+                frames_remaining -= 1
+                if frames_remaining <= 0:
+                    turn_number += 1
+                    if not np.all(board[cx -1:cx+2, cy] == 1):
+                        game_state = "Game Over"
+                    else:
+                        game_state = "Build"
             pygame.draw.polygon(screen, (dying_color), [(20, 20), (20, 38), (36, 29)])
         else:  
             pygame.draw.rect(screen, (dying_color), (20, 20, 5, 18)) # pause and unpaused symbols
@@ -401,7 +437,10 @@ def main():
         pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else alive_color), bar) # menu
         pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (alive_color)), bar.move(0, 12))
 
-
+        if game_state == "Game Over":
+            game_over_surf = title_font.render("Game Over", False, (200, 100, 100))
+            screen.blit(game_over_surf, (355, 150))
+            
         if menu_open: # making everything in menu
             paused = True
             is_light = (theme_index == 3)
