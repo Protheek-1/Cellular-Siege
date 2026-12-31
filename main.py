@@ -143,10 +143,9 @@ def load_hud_icons(theme_folder):
     icons = {}
     for name in names:
         path = resource_path(os.path.join("assets", theme_folder, f"{name}.png"))
-        img = pygame.img.load(path).convert_alpha()
-        icons[name] = pygame.transform.scale_by(img, 2)
+        img = pygame.image.load(path).convert_alpha()
+        icons[name] = pygame.transform.scale_by(img, 6)
     return icons
-
 
 def main():
     pygame.init() # setup pygame and some vars
@@ -164,11 +163,13 @@ def main():
     title_font = pygame.font.Font(("Pixel.ttf"), 84)
     desc_font = pygame.font.Font(("Pixel.ttf"), 24)
     hud_font = pygame.font.Font(("Pixel.ttf"), 24)
+    price_font = pygame.font.Font(("Pixel.ttf"), 18)
+    hud_icons = load_hud_icons("field")
 
     themes = [
             ("Classic", (10,10,10), (255,255,255), (190,190,190), (60,60,60)),
-            ("Matrix", (5,14,8), (80,255,120), (30,150,65), (20, 45, 28)),
-            ("Cyber", (12,10,24), (130, 90, 220), (120, 70, 155), (38, 32, 68)),
+            ("Field", (5,14,8), (80,255,120), (30,150,65), (20, 45, 28)),
+            ("Space", (12,10,24), (130, 90, 220), (120, 70, 155), (38, 32, 68)),
             ("Mocha", (234, 226, 214), (77, 53, 40), (145, 108, 78), (218, 206, 190)),
         ]
 
@@ -497,13 +498,15 @@ def main():
             pygame.draw.rect(screen, (dying_color), (20, 20, 5, 18)) # pause and unpaused symbols
             pygame.draw.rect(screen, (dying_color), (30, 20, 5, 18))
 
-        #hud
+        # hud STUFFFFFFF
+
         speed_text = hud_font.render(f"{SPEED_LEVELS[speed_index]:.2g}x", False, dying_color) # text for current speed
         screen.blit(speed_text, (16, 50))
 
-        alive_count = int(np.count_nonzero(board == 1))
-        stats_text = hud_font.render(f"Gen: {generation} \nCells: {alive_count}", False, dying_color) # text for stats
-        screen.blit(stats_text, (12, 80))
+        screen.blit(hud_font.render(f"Turn {turn_number}", False, dying_color), (14, 86)) # text for current turn
+        screen.blit(hud_font.render(f"{coins}", False, alive_color), (102, 658)) # text for current coins
+        screen.blit(hud_icons["coin_pouch"], (12, 610))
+        screen.blit(price_font.render(f"+{income}", False, (100, 215, 140)), (136, 658))
 
         if toast_timer > 0: # popup message for quick save
             toast_timer -= 1
