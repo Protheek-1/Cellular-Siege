@@ -138,6 +138,16 @@ def spawn_core(board, cx, cy):
     board[cx -1 : cx +2, cy ] = 1
     return board
 
+def load_hud_icons(theme_folder):
+    names = ["coin_pouch", "anvil", "shield", "lock", "upgrade", "slot", "slot_selected"]
+    icons = {}
+    for name in names:
+        path = resource_path(os.path.join("assets", theme_folder, f"{name}.png"))
+        img = pygame.img.load(path).convert_alpha()
+        icons[name] = pygame.transform.scale_by(img, 2)
+    return icons
+
+
 def main():
     pygame.init() # setup pygame and some vars
     screen = pygame.display.set_mode((1280, 720)) 
