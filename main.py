@@ -169,7 +169,7 @@ def main():
         ("Tub", 3, np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])),
         ("Beehive", 5, np.array([[0,1,1,0], [1,0,0,1],[0,1,1,0]])),
         ("Glider", 6, np.array([[0,1,0],[0,0,1], [1,1,1]])),
-        ("Wall", 10, np.array([3, 3, 3])),
+        ("Wall", 10, np.array([[3, 3, 3]])),
     ]
 
     level_1_col = (255, 255, 255)
@@ -231,7 +231,7 @@ def main():
     generation = 0
     toast_text = ""
     toast_timer = 0
-    max_r = 21
+    max_r = 16
     min_r = 4
 
     while running: # main game loop
@@ -476,6 +476,7 @@ def main():
                 frames_remaining -= 1
                 if frames_remaining <= 0:
                     turn_number += 1
+                    coins += income
                     if not np.all(board[cx -1:cx+2, cy] == 1):
                         game_state = "Game Over"
                     else:
