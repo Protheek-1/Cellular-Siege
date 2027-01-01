@@ -232,9 +232,9 @@ def main():
     game_state = "Build"
     frames_remaining = 0
     turn_number =1
-    zoom = 1.0 # might change to 0.5
-    cam_x = -view_w * cell_size
-    cam_y = -view_h * cell_size
+    zoom = 0.75 # might change to 0.5
+    cam_x = 640 - cx * cell_size * zoom
+    cam_y = 360 - cy * cell_size * zoom
     sim_timer = 0
     sim_delay = 12
     menu_open = False
@@ -506,6 +506,19 @@ def main():
         screen.blit(hud_font.render(f"{coins}", False, alive_color), (76, 658)) # text for current coins
         screen.blit(hud_icons["coin_pouch"], (2, 620))
         screen.blit(price_font.render(f"+{income}", False, (100, 215, 140)), (110, 658))
+
+        # slots hotbar at the bottom holdign stamps and stuff
+        slot_sz = hud_icons["slot"].get_width()
+        gap = 8
+        bar_x = (1280-(7*slot_sz + 6*gap))//2
+        bar_y = 574
+        reinf_on = reinforced_mode and reinforce_ok
+
+        slots = []
+        for i, (name, cost, _) in enumerate(blueprints):
+            locked = i >= unlocked_bp
+            disp_cost = cost * 2 if (reinf_on and name != "Wall") else cost
+            slots.append((name.lower(), f"{disp_cost}c", i == selected_bp, locked, disp_cost))
 
         if toast_timer > 0: # popup message for quick save
             toast_timer -= 1
