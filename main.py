@@ -139,12 +139,12 @@ def spawn_core(board, cx, cy):
     return board
 
 def load_hud_icons(theme_folder):
-    names = ["coin_pouch", "anvil", "shield", "lock", "upgrade", "slot", "slot_selected"]
+    names = ["coin_pouch", "anvil", "shield", "lock", "upgrade", "slot", "slot_selected", "block", "tub", "beehive", "glider", "wall"]
     icons = {}
     for name in names:
         path = resource_path(os.path.join("assets", theme_folder, f"{name}.png"))
         img = pygame.image.load(path).convert_alpha()
-        icons[name] = pygame.transform.scale_by(img, 6)
+        icons[name] = pygame.transform.scale_by(img, 5)
     return icons
 
 def main():
@@ -232,7 +232,7 @@ def main():
     game_state = "Build"
     frames_remaining = 0
     turn_number =1
-    zoom = 1.0
+    zoom = 1.0 # might change to 0.5
     cam_x = -view_w * cell_size
     cam_y = -view_h * cell_size
     sim_timer = 0
@@ -499,14 +499,13 @@ def main():
             pygame.draw.rect(screen, (dying_color), (30, 20, 5, 18))
 
         # hud STUFFFFFFF
-
         speed_text = hud_font.render(f"{SPEED_LEVELS[speed_index]:.2g}x", False, dying_color) # text for current speed
         screen.blit(speed_text, (16, 50))
 
         screen.blit(hud_font.render(f"Turn {turn_number}", False, dying_color), (14, 86)) # text for current turn
-        screen.blit(hud_font.render(f"{coins}", False, alive_color), (102, 658)) # text for current coins
-        screen.blit(hud_icons["coin_pouch"], (12, 610))
-        screen.blit(price_font.render(f"+{income}", False, (100, 215, 140)), (136, 658))
+        screen.blit(hud_font.render(f"{coins}", False, alive_color), (76, 658)) # text for current coins
+        screen.blit(hud_icons["coin_pouch"], (2, 620))
+        screen.blit(price_font.render(f"+{income}", False, (100, 215, 140)), (110, 658))
 
         if toast_timer > 0: # popup message for quick save
             toast_timer -= 1
