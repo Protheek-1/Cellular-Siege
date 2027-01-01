@@ -358,6 +358,24 @@ def main():
                 if event.button == 1 and menu_hitbox.collidepoint(event.pos):
                     menu_open = not menu_open
 
+                elif event.button == 1 and game_state == "Build" and not menu_open and event.pos[1] >= bar_y:
+                    for i in range(5):
+                        if pygame.Rect(bar_x + i*(slot_sz + gap), bar_y, slot_sz, slot_sz).collidepoint(event.pos):
+                            selected_bp = i
+                    if pygame.Rect(bar_x + 5*(slot_sz + gap), bar_y, slot_sz, slot_sz).collidepoint(event.pos):
+                        reinforced_mode = not reinforced_mode
+                    elif pygame.Rect(bar_x + 6*(slot_sz + gap), bar_y, slot_sz, slot_sz).collidepoint(event.pos):
+                        up_cost = core_specs[core_level][0]
+                        if coins >= up_cost:
+                            coins -= up_cost
+                            core_level += 1
+                    elif pygame.Rect(1280 - slot_sz - 17, bar_y, slot_sz, slot_sz).collidepoint(event.pos):
+                        rep_cost = [8, 16, 36][core_level -1]
+                        if coins >= rep_cost:
+                            coins -= rep_cost
+                            board[cx - 1 : cx + 2, cy - 1 : cy + 2] = 0
+                            spawn_core(board, cx, cy)
+
                 elif event.button == 1 and game_state == "Build" and not menu_open and can_place:
                     board[gx:gx+w, gy:gy+h][active_stamp > 0] = active_stamp[active_stamp >0]
                     coins -= bp_cost
