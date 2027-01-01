@@ -144,7 +144,8 @@ def load_hud_icons(theme_folder):
     for name in names:
         path = resource_path(os.path.join("assets", theme_folder, f"{name}.png"))
         img = pygame.image.load(path).convert_alpha()
-        icons[name] = pygame.transform.scale_by(img, 5)
+        scale = 6 if name in ("coin_pouch") else 3
+        icons[name] = pygame.transform.scale_by(img, scale)
     return icons
 
 def main():
@@ -232,9 +233,9 @@ def main():
     game_state = "Build"
     frames_remaining = 0
     turn_number =1
-    zoom = 0.75 # might change to 0.5
+    zoom = 0.7 # might change to 0.5
     cam_x = 640 - cx * cell_size * zoom
-    cam_y = 360 - cy * cell_size * zoom
+    cam_y = 320 - cy * cell_size * zoom
     sim_timer = 0
     sim_delay = 12
     menu_open = False
@@ -503,15 +504,15 @@ def main():
         screen.blit(speed_text, (16, 50))
 
         screen.blit(hud_font.render(f"Turn {turn_number}", False, dying_color), (14, 86)) # text for current turn
-        screen.blit(hud_font.render(f"{coins}", False, alive_color), (76, 658)) # text for current coins
-        screen.blit(hud_icons["coin_pouch"], (2, 620))
-        screen.blit(price_font.render(f"+{income}", False, (100, 215, 140)), (110, 658))
+        screen.blit(hud_font.render(f"{coins}", False, alive_color), (102, 658)) # text for current coins
+        screen.blit(hud_icons["coin_pouch"], (12, 605))
+        screen.blit(price_font.render(f"+{income}", False, (100, 215, 140)), (135, 658))
 
         # slots hotbar at the bottom holdign stamps and stuff
         slot_sz = hud_icons["slot"].get_width()
         gap = 8
         bar_x = (1280-(7*slot_sz + 6*gap))//2
-        bar_y = 574
+        bar_y = 612
         reinf_on = reinforced_mode and reinforce_ok
 
         slots = []
@@ -519,6 +520,29 @@ def main():
             locked = i >= unlocked_bp
             disp_cost = cost * 2 if (reinf_on and name != "Wall") else cost
             slots.append((name.lower(), f"{disp_cost}c", i == selected_bp, locked, disp_cost))
+
+        slots.append(("shield", "2x [E]" if reinforce_ok else "", reinf_on, not reinforce_ok, 0))
+        up_cost = core_specs[core_level][0] if core_level < len(core_specs) else 0
+        slots.append(("upgrade", f"{up_cost}c [U]" if up_cost else "MAX", False, False, up_cost))
+
+        sx = bar_x
+        for icon_key, label, selected, locked, cost in slots:
+            screen.blit(hud_icons["slot_selected" if (selected and not locked) else "slot"], (sx, bar_y))
+            img = hud_icons["lock" if locked else icon_key]
+            screen.blit(img, (sx + (slot_sz - img.get_width()) // 2, bar_y + (slot_sz - img.get_height()) // 2))
+
+            if label and not locked:
+                col = (215, 80, 80) if cost > coins else alive_color
+                txt = price_font.render(label, False, col)
+                screen.blit(txt, (sx + (slot_sz - txt.get_width()) // 2, bar_y + slot_sz + 4))
+            sx += slot_sz + gap
+
+        rep_x = 1280 - slot_sz - 17
+        rep_cost = [8, 16, 36][core_level -1]
+        screen.blit(hud_icons["slot"], (rep_x, bar_y))
+        screen.blit(hud_icons["anvil"], (rep_x + (slot_sz - hud_icons["anvil"].get_width()) // 2, bar_y + (slot_sz - hud_icons["anvil"].get_height()) // 2))
+        r_txt = price_font.render(f"{rep_cost}c [C]", False, (215, 80, 80) if rep_cost > coins else alive_color)
+        screen.blit(r_txt, (rep_x + (slot_sz - r_txt.get_width()) // 2, bar_y + slot_sz + 4))
 
         if toast_timer > 0: # popup message for quick save
             toast_timer -= 1
