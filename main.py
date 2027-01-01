@@ -139,7 +139,7 @@ def spawn_core(board, cx, cy):
     return board
 
 def load_hud_icons(theme_folder):
-    names = ["coin_pouch", "anvil", "shield", "lock", "upgrade", "slot", "slot_selected", "block", "tub", "beehive", "glider", "wall"]
+    names = ["coin_pouch", "anvil", "shield", "lock", "upgrade", "slot", "slot_selected", "slot_reinforced", "block", "tub", "beehive", "glider", "wall"]
     icons = {}
     for name in names:
         path = resource_path(os.path.join("assets", theme_folder, f"{name}.png"))
@@ -296,6 +296,17 @@ def main():
                         bp_rot += -1
                     elif event.key == pygame.K_f:
                         active_stamp = np.fliplr(active_stamp)
+                    elif event.key == pygame.K_u and core_level < len(core_specs):
+                        up_cost = core_specs[core_level][0]
+                        if coins >= up_cost:
+                            coins -= up_cost
+                            core_level += 1
+                    elif event.key == pygame.K_c:
+                        rep_cost = [8, 16, 36][core_level -1]
+                        if coins >= rep_cost:
+                            coins -= rep_cost
+                            board[cx -1: cx + 2, cy -1 : cy + 2] = 0
+                            spawn_core(board, cx, cy)
 
                 elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
                     history.append(board.copy())
@@ -526,8 +537,10 @@ def main():
         slots.append(("upgrade", f"{up_cost}c [U]" if up_cost else "MAX", False, False, up_cost))
 
         sx = bar_x
-        for icon_key, label, selected, locked, cost in slots:
-            screen.blit(hud_icons["slot_selected" if (selected and not locked) else "slot"], (sx, bar_y))
+        for idx, (icon_key, label, selected, locked, cost) in enumerate(slots):
+            is_reinf_stamp = reinf_on and idx < 4
+            bg_key = "slot_selected" if (selected and not locked) else ("slot_reinforced" if (is_reinf_stamp and not locked)else "slot")
+            screen.blit(hud_icons[bg_key], (sx, bar_y))
             img = hud_icons["lock" if locked else icon_key]
             screen.blit(img, (sx + (slot_sz - img.get_width()) // 2, bar_y + (slot_sz - img.get_height()) // 2))
 
