@@ -165,14 +165,15 @@ def main():
     desc_font = pygame.font.Font(("Pixel.ttf"), 24)
     hud_font = pygame.font.Font(("Pixel.ttf"), 24)
     price_font = pygame.font.Font(("Pixel.ttf"), 18)
-    hud_icons = load_hud_icons("field")
+    
 
     themes = [
-            ("Classic", (10,10,10), (255,255,255), (190,190,190), (60,60,60)),
-            ("Field", (5,14,8), (80,255,120), (30,150,65), (20, 45, 28)),
-            ("Space", (12,10,24), (130, 90, 220), (120, 70, 155), (38, 32, 68)),
-            ("Mocha", (234, 226, 214), (77, 53, 40), (145, 108, 78), (218, 206, 190)),
+            
+            ("Field", (26, 48, 30), (235, 245, 215), (150, 195, 130), (42, 74, 46)),
+            ("Space", (8, 10, 22), (225, 240, 255), (110, 155, 215), (24, 30, 56)),
+   
         ]
+   
 
     history = []
 
@@ -221,6 +222,7 @@ def main():
 
     
     theme_index = 0
+    hud_icons = load_hud_icons(themes[theme_index][0].lower())
     _, bg_color, alive_color, dying_color, grid_color = themes[theme_index]
     color_palette = np.array([bg_color, alive_color, dying_color, (110, 125, 145), (255, 75, 75), (255, 165, 40), (255, 235, 60)], dtype=np.uint8)
     SPEED_LEVELS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
@@ -404,6 +406,7 @@ def main():
 
                 elif menu_open and color_btn_rect.collidepoint(event.pos):
                     theme_index = (theme_index + 1) % len(themes)
+                    hud_icons = load_hud_icons(themes[theme_index][0].lower())
                     _, bg_color, alive_color, dying_color, grid_color = themes[theme_index]
                     color_palette = np.array([bg_color, alive_color, dying_color, (110, 125, 145), (255, 75, 75), (255, 165, 40), (255, 235, 60)], dtype=np.uint8)
                     
