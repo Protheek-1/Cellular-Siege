@@ -311,7 +311,7 @@ def main():
                             board[arena_mask] = 0
                             decay[arena_mask] = 0
                             spawn_core(board, cx, cy)
-                            bomb_fx_timer = 24
+                            bomb_fx_timer = 40
 
                 if (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
                     history.append(board.copy())
@@ -378,7 +378,7 @@ def main():
                             board[arena_mask] = 0
                             decay[arena_mask] = 0
                             spawn_core(board, cx, cy)
-                            bomb_fx_timer = 24
+                            bomb_fx_timer = 40
                 elif event.button == 1 and game_state == "Build" and not menu_open and can_place:
                     board[gx:gx+w, gy:gy+h][active_stamp > 0] = active_stamp[active_stamp >0]
                     coins -= bp_cost
@@ -468,6 +468,10 @@ def main():
 
         if bomb_fx_timer > 0:
             bomb_fx_timer -= 1
+            prog = 1.0 - (bomb_fx_timer / 40.0)
+            rad = max(2, int((max_r + 1) * current_cell_size * prog))
+            center_px = (round((cx + 0.5) * current_cell_size + cam_x), round((cy + 0.5) * current_cell_size + cam_y))
+            pygame.draw.circle(screen, (255, 205, 110), center_px, rad, max(14, int(40*(1.0 - prog))))
 
         if current_cell_size >= 6:
             scaled_w = right_px - left_px
@@ -561,10 +565,8 @@ def main():
         screen.blit(hud_icons["coin_pouch"], (12, 605))
         screen.blit(price_font.render(f"+{income}", False, (100, 215, 140)), (135, 658))
 
-        # slots hotbar at the bottom holdign stamps and stuff
-
+        # slots hotbar at the bottom holding stamps and stuff
         reinf_on = reinforced_mode and reinforce_ok
-
         slots = []
         for i, (name, cost, _) in enumerate(blueprints):
             locked = i >= unlocked_bp
