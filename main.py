@@ -242,6 +242,7 @@ def main():
     generation = 0
     toast_text = ""
     toast_timer = 0
+    bomb_fx_timer = 0
     slot_sz = hud_icons["slot"].get_width()
     gap = 8
     bar_x = (1280-(7*slot_sz + 6*gap))//2
@@ -262,7 +263,7 @@ def main():
             if event.type == pygame.QUIT:
                 running = False
                 return
-            if event.type == pygame.KEYDOWN: # pauses simulation  
+            if event.type == pygame.KEYDOWN: 
 
                 if game_state == "Build" and not menu_open:
                     if event.key in bp_keys:
@@ -310,8 +311,9 @@ def main():
                             board[arena_mask] = 0
                             decay[arena_mask] = 0
                             spawn_core(board, cx, cy)
+                            bomb_fx_timer = 24
 
-                elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
+                if (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
                     history.append(board.copy())
                     if len(history) > 100:
                         history.pop(0)
@@ -331,13 +333,11 @@ def main():
                 elif event.key == pygame.K_DOWN: # speed down
                     speed_index = max(0, speed_index - 1)
                     sim_delay = max(1, round(12 / SPEED_LEVELS[speed_index]))
-                    sim_timer = 0
-                
+                 
                 elif event.key == pygame.K_UP: # speed up
                     speed_index = min(len(SPEED_LEVELS) - 1, speed_index + 1)
                     sim_delay = max(1, round(12 / SPEED_LEVELS[speed_index]))
-                    sim_timer = 0
-
+                 
                 elif event.key == pygame.K_ESCAPE: # general close
                     menu_open = False
 
@@ -378,6 +378,7 @@ def main():
                             board[arena_mask] = 0
                             decay[arena_mask] = 0
                             spawn_core(board, cx, cy)
+                            bomb_fx_timer = 24
                 elif event.button == 1 and game_state == "Build" and not menu_open and can_place:
                     board[gx:gx+w, gy:gy+h][active_stamp > 0] = active_stamp[active_stamp >0]
                     coins -= bp_cost
@@ -464,6 +465,9 @@ def main():
                     pw = round((x+1) * current_cell_size + cam_x) - px
                     ph = round((y+1) * current_cell_size + cam_y) - py
                     pygame.draw.rect(screen, core_col, (px, py, pw, ph))
+
+        if bomb_fx_timer > 0:
+            bomb_fx_timer -= 1
 
         if current_cell_size >= 6:
             scaled_w = right_px - left_px
