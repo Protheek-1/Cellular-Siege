@@ -246,6 +246,7 @@ def main():
     gap = 8
     bar_x = (1280-(7*slot_sz + 6*gap))//2
     bar_y = 612
+    walls_left = 3
 
     while running: # main game loop
 
@@ -255,8 +256,8 @@ def main():
         if reinforced_mode and reinforce_ok and bp_name != "Wall":
             active_stamp = np.where(active_stamp == 1, 2, 0)
             bp_cost *= 2
+        walls_left = max(0, 3 - (int(np.count_nonzero(board == 3)) // 3))
        
-
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
@@ -408,7 +409,19 @@ def main():
                     hud_icons = load_hud_icons(themes[theme_index][0].lower())
                     _, bg_color, alive_color, dying_color, grid_color = themes[theme_index]
                     color_palette = np.array([bg_color, alive_color, dying_color, (110, 125, 145), (255, 75, 75), (255, 165, 40), (255, 235, 60)], dtype=np.uint8)
-                    
+
+                elif event.button == 3 and game_state == "Build" and not menu_open:
+                    cs = cell_size * zoom
+                    wx = int((event.pos[0] - cam_x) // cs)
+                    wy = int((event.pos[1] - cam_y) // cs)
+                    if 0 <= wx < grid_w and 0 <= wy < grid_h and board[wx, wy] == 3 and coins >= 2:
+                        coins -= 2
+                        for dx in range(-2, 3):
+                            for dy in range(-2, 3):
+                                nx, ny = wx + dx, wy + dy
+                                if 0 <= nx < grid_w and 0 <= ny < grid_h and board[nx, ny] == 3 and abs(dx) + abs(dy) <= 2:
+                                    board[nx, ny] = 0
+
         left_click, middle_click, right_click = pygame.mouse.get_pressed() # cam and click controls
         
         dx, dy = pygame.mouse.get_rel()
@@ -491,7 +504,7 @@ def main():
             cells = np.argwhere(active_stamp >0)
             dists_sq = (gx + cells[:, 0] - cx) ** 2 + (gy + cells[:, 1] - cy) ** 2
             in_zone = np.all((dists_sq >=  inner_sq) &  ( dists_sq <= outer_sq))
-        can_place = in_zone and (coins >= bp_cost) and np.all(board[gx:gx+w, gy:gy+h][active_stamp > 0] == 0)
+        can_place = in_zone and (coins >= bp_cost) and (bp_name != "Wall" or walls_left > 0) and np.all(board[gx:gx+w, gy:gy+h][active_stamp > 0] == 0)
 
         if game_state == "Build" and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()):
             ghost_col = (100, 215, 140) if can_place else ( 215, 80, 80)
@@ -565,6 +578,9 @@ def main():
             screen.blit(hud_icons[bg_key], (sx, bar_y))
             img = hud_icons["lock" if locked else icon_key]
             screen.blit(img, (sx + (slot_sz - img.get_width()) // 2, bar_y + (slot_sz - img.get_height()) // 2))
+            if idx == 4 and not locked:
+                w_txt = price_font.render(f"{walls_left}/3", False, alive_color if walls_left > 0 else (215, 80, 80))
+                screen.blit(w_txt, (sx + 6, bar_y + 4))
 
             if label and not locked:
                 col = (215, 80, 80) if cost > coins else alive_color
