@@ -203,8 +203,8 @@ def main():
     bp_keys = { pygame.K_1:0, pygame.K_2:1, pygame.K_3:2, pygame.K_4:3, pygame.K_5:4}
 
     controls = [
-        ("SPACE", "Play / Pause"),
-        ("R", "Reset Board"),
+        ("SPACE", "Play Round"),
+        ("R", "Restart Game"),
         ("L/R Arrow", "Step Back / Fwd"),
         ("U-Arrow", "Speed Up"),
         ("D-Arrow", "Slow Down"),
@@ -213,7 +213,9 @@ def main():
         ("L-Click", "Draw Cells"),
         ("R-Click", "Erase Cells"),
         ("M-Drag", "Pan Camera"),
-        ("T", "Title Screen"),
+        ("U", "Upgrade Core"),
+        ("C", "BOOOM"),
+        ("E", "Reinforce")
     ]
     
     theme_index = 0
@@ -359,7 +361,7 @@ def main():
 
                 elif event.button == 1 and game_state == "Build" and not menu_open and event.pos[1] >= bar_y:
                     for i in range(5):
-                        if pygame.Rect(bar_x + i*(slot_sz + gap), bar_y, slot_sz, slot_sz).collidepoint(event.pos):
+                        if pygame.Rect(bar_x + i*(slot_sz + gap), bar_y, slot_sz, slot_sz).collidepoint(event.pos) and i < unlocked_bp:
                             selected_bp = i
                     if pygame.Rect(bar_x + 5*(slot_sz + gap), bar_y, slot_sz, slot_sz).collidepoint(event.pos):
                         reinforced_mode = not reinforced_mode
@@ -433,13 +435,22 @@ def main():
         top_px = round(start_gy * current_cell_size + cam_y)
         right_px = round(end_gx * current_cell_size + cam_x)
         bottom_px = round(end_gy * current_cell_size + cam_y)
-
+ 
         visible_board = board[start_gx:end_gx, start_gy:end_gy]
         rgb_grid = color_palette[visible_board]
         board_surf = pygame.surfarray.make_surface(rgb_grid)
 
         scaled_surf = pygame.transform.scale(board_surf, (right_px - left_px, bottom_px - top_px))
         screen.blit(scaled_surf, (left_px, top_px))
+
+        for x in range(cx -1 , cx+2):
+            for y in range (cy-1, cy+2):
+                if board[x, y] == 1:
+                    px = round(x * current_cell_size + cam_x)
+                    py = round(y * current_cell_size + cam_y)
+                    pw = round((x+1) * current_cell_size + cam_x) - px
+                    ph = round((y+1) * current_cell_size + cam_y) - py
+                    pygame.draw.rect(screen, core_col, (px, py, pw, ph))
 
         if current_cell_size >= 6:
             scaled_w = right_px - left_px
