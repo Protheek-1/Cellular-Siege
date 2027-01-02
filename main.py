@@ -153,6 +153,16 @@ def load_hud_icons(theme_folder):
         icons[name] = pygame.transform.scale_by(img, scale)
     return icons
 
+def spawn_enemy(board, ship_name, sx, sy, rot=0, enemy_state=4):
+    pat = np.rot90(enemy_ships[ship_name], rot)
+    w, h, = pat.shape
+    if 0 <= sx + w <= grid_w and 0 <= sy + h <= grid_h:
+        board[sx:sx + w, sy:sy + h][pat > 0] = enemy_state
+
+def spawn_wave(baord, cx, cy, wave_list):
+    for ship_name, dx, dy, rot, enemy_state in wave_list:
+        spawn_enemy(baord, ship_name, cx + dx, cy + dy, rot, enemy_state)
+
 def main():
     pygame.init() # setup pygame and some vars
     screen = pygame.display.set_mode((1280, 720)) 
@@ -243,6 +253,15 @@ def main():
     game_state = "Build"
     frames_remaining = 0
     turn_number =1
+
+    waves = { # test schedule will change for the real one
+        1:[("glider", -22, -22, 0, 4)],
+        2:[("lwss", -26, -2, 0, 4)],
+        3:[("glider", -22, -22, 0, 4), ("glider", 20, -22, 3, 4)],
+        4:[("mwss", -28, -2, 0, 5), ("bullet", 24, 0, 2, 6)],
+    }
+    spawn_wave(board, cx, cy, waves.get(turn_number, []))
+
     zoom = 0.7 # might change to 0.5
     cam_x = 640 - cx * cell_size * zoom
     cam_y = 320 - cy * cell_size * zoom
@@ -567,6 +586,7 @@ def main():
                         game_state = "Game Over"
                     else:
                         game_state = "Build"
+                        spawn_wave(board, cx, cy, waves.get(turn_number, []))
 
             pygame.draw.polygon(screen, (dying_color), [(20, 20), (20, 38), (36, 29)])
         else:  
