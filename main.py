@@ -17,6 +17,13 @@ alive_color = (255, 255, 255)
 dying_color = alive_color - np.array([55, 55, 55]) 
 cell_size = 1280/view_w
 
+enemy_ships = {
+    "glider": np.array([[0, 1, 0],[0, 0, 1],[1, 1, 1]]).T,
+    "lwss": np.array([[0, 1, 0, 0, 1], [1, 0, 0, 0, 0], [1, 0, 0, 0, 1], [1, 1, 1, 1, 0]]).T,
+    "mwss": np.array([[0, 0, 1, 0, 0, 0], [1, 0, 0, 0, 1, 0], [0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 1], [0, 1, 1, 1, 1, 1]]).T, 
+    "bullet": np.array([[1,1]]).T,
+}
+
 def resource_path(relative_path): # for exe
     base_path = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base_path, relative_path)
@@ -477,8 +484,9 @@ def main():
             center_px = (round((cx + 0.5) * current_cell_size + cam_x), round((cy + 0.5) * current_cell_size + cam_y))
             pygame.draw.circle(screen, (255, 205, 110), center_px, rad, max(14, int(40*(1.0 - prog))))
 
-        zone_crop = zone_surf.subsurface((start_gx, start_gy, end_gx - start_gx, end_gy - start_gy))
-        screen.blit(pygame.transform.scale(zone_crop, (right_px - left_px, bottom_px - top_px)), (left_px, top_px))
+        if game_state == "Build":
+            zone_crop = zone_surf.subsurface((start_gx, start_gy, end_gx - start_gx, end_gy - start_gy))
+            screen.blit(pygame.transform.scale(zone_crop, (right_px - left_px, bottom_px - top_px)), (left_px, top_px))
 
         if current_cell_size >= 6:
             scaled_w = right_px - left_px
@@ -498,13 +506,13 @@ def main():
                 in_here = inner_sq <= d_here <= outer_sq
                 d_right = (x + 1 - cx) ** 2 + (y - cy) ** 2
 
-                if in_here != (inner_sq <= d_right <= outer_sq):
+                if in_here != (inner_sq <= d_right <= outer_sq) and game_state == "Build":
                     col = (190, 90, 90) if max(d_here, d_right) <= inner_sq + max_r else (210, 210, 210)
                     sx = round((x + 1) * current_cell_size + cam_x)
                     pygame.draw.line(screen, col, (sx, round(y * current_cell_size + cam_y)), (sx, round((y + 1) * current_cell_size + cam_y)), 2)
 
                 d_down = (x - cx) ** 2 + (y + 1 - cy) ** 2
-                if in_here != (inner_sq <= d_down <= outer_sq):
+                if in_here != (inner_sq <= d_down <= outer_sq) and game_state == "Build":
                     col = (190, 90, 90) if max(d_here, d_down) <= inner_sq + max_r else (210, 210, 210)
                     sy = round((y + 1) * current_cell_size + cam_y)
                     pygame.draw.line(screen, col, (round(x * current_cell_size + cam_x), sy), (round((x + 1) * current_cell_size + cam_x), sy), 2)
@@ -516,6 +524,7 @@ def main():
         
         in_bounds = (0 <= gx) and (gx +w <= grid_w) and (0 <= gy) and (gy + h <= grid_h)
         in_zone = False
+
         if in_bounds:
             cells = np.argwhere(active_stamp >0)
             dists_sq = (gx + cells[:, 0] - cx) ** 2 + (gy + cells[:, 1] - cy) ** 2
