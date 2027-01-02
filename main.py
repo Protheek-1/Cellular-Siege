@@ -164,6 +164,10 @@ def main():
     outer_sq = (max_r + 0.5)**2
     bx, by = np.ogrid[:grid_w, :grid_h]
     arena_mask = ((bx - cx) ** 2 + (by - cy) ** 2) <= outer_sq
+    donut_mask = (((bx-cx)**2 + (by-cy)**2) >= inner_sq) & arena_mask
+    zone_rgba = np.zeros((grid_w, grid_h, 4), dtype = np.uint8)
+    zone_rgba[donut_mask] = (100, 149, 237, 45)
+    zone_surf = pygame.image.frombuffer(zone_rgba.transpose(1, 0, 2).tobytes(), (grid_w, grid_h), "RGBA").convert_alpha()
     decay = np.zeros((grid_w, grid_h), dtype=int)
     title_font = pygame.font.Font(("Pixel.ttf"), 84)
     desc_font = pygame.font.Font(("Pixel.ttf"), 24)
@@ -473,6 +477,9 @@ def main():
             center_px = (round((cx + 0.5) * current_cell_size + cam_x), round((cy + 0.5) * current_cell_size + cam_y))
             pygame.draw.circle(screen, (255, 205, 110), center_px, rad, max(14, int(40*(1.0 - prog))))
 
+        zone_crop = zone_surf.subsurface((start_gx, start_gy, end_gx - start_gx, end_gy - start_gy))
+        screen.blit(pygame.transform.scale(zone_crop, (right_px - left_px, bottom_px - top_px)), (left_px, top_px))
+
         if current_cell_size >= 6:
             scaled_w = right_px - left_px
             scaled_h = bottom_px - top_px
@@ -490,14 +497,15 @@ def main():
                 d_here = (x -cx)**2 + (y - cy)**2
                 in_here = inner_sq <= d_here <= outer_sq
                 d_right = (x + 1 - cx) ** 2 + (y - cy) ** 2
+
                 if in_here != (inner_sq <= d_right <= outer_sq):
-                    col = (200, 100, 100) if max(d_here, d_right) <= inner_sq + max_r else alive_color
+                    col = (190, 90, 90) if max(d_here, d_right) <= inner_sq + max_r else (210, 210, 210)
                     sx = round((x + 1) * current_cell_size + cam_x)
                     pygame.draw.line(screen, col, (sx, round(y * current_cell_size + cam_y)), (sx, round((y + 1) * current_cell_size + cam_y)), 2)
 
                 d_down = (x - cx) ** 2 + (y + 1 - cy) ** 2
                 if in_here != (inner_sq <= d_down <= outer_sq):
-                    col = (200, 100, 100) if max(d_here, d_down) <= inner_sq + max_r else alive_color
+                    col = (190, 90, 90) if max(d_here, d_down) <= inner_sq + max_r else (210, 210, 210)
                     sy = round((y + 1) * current_cell_size + cam_y)
                     pygame.draw.line(screen, col, (round(x * current_cell_size + cam_x), sy), (round((x + 1) * current_cell_size + cam_x), sy), 2)
               
