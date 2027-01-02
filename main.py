@@ -88,7 +88,6 @@ def update_board(board, decay, generation):
     next_board[enemies & (decay ==1)] = 0
     return next_board, next_decay
 
-
 def clamp_cam(cam_x, cam_y, zoom): # stops u zooming out of playable area
     min_zoom = 1280/(grid_w * cell_size)
     zoom = max(min_zoom, min(4.0, zoom))
@@ -98,7 +97,6 @@ def clamp_cam(cam_x, cam_y, zoom): # stops u zooming out of playable area
     cam_x = min(0, max(1280 - board_pixel_width, cam_x))
     cam_y = min(0, max(720 - board_pixel_height, cam_y))
     return cam_x, cam_y, zoom
-
 
 def open_file_dialog(): # opens window to load boards
     os.makedirs("boards", exist_ok=True)
@@ -139,7 +137,7 @@ def spawn_core(board, cx, cy):
     return board
 
 def load_hud_icons(theme_folder):
-    names = ["coin_pouch", "anvil", "shield", "lock", "upgrade", "slot", "slot_selected", "slot_reinforced", "block", "tub", "beehive", "glider", "wall"]
+    names = ["coin_pouch", "bomb", "shield", "lock", "upgrade", "slot", "slot_selected", "slot_reinforced", "block", "tub", "beehive", "glider", "wall"]
     icons = {}
     for name in names:
         path = resource_path(os.path.join("assets", theme_folder, f"{name}.png"))
@@ -160,21 +158,23 @@ def main():
     cx, cy = grid_w // 2, grid_h // 2
     board = np.zeros((grid_w, grid_h), dtype=int)
     board = spawn_core(board, cx, cy)
+    max_r = 16
+    min_r = 4
+    inner_sq = (min_r - 0.5)**2
+    outer_sq = (max_r + 0.5)**2
+    bx, by = np.ogrid[:grid_w, :grid_h]
+    arena_mask = ((bx - cx) ** 2 + (by - cy) ** 2) <= outer_sq
     decay = np.zeros((grid_w, grid_h), dtype=int)
     title_font = pygame.font.Font(("Pixel.ttf"), 84)
     desc_font = pygame.font.Font(("Pixel.ttf"), 24)
     hud_font = pygame.font.Font(("Pixel.ttf"), 24)
     price_font = pygame.font.Font(("Pixel.ttf"), 18)
-    
 
     themes = [
-            
-            ("Field", (26, 48, 30), (235, 245, 215), (150, 195, 130), (42, 74, 46)),
+            ("Field", (96, 158, 100), (235, 245, 215), (180, 225, 160), (42, 74, 46)),
             ("Space", (8, 10, 22), (225, 240, 255), (110, 155, 215), (24, 30, 56)),
-   
         ]
    
-
     history = []
 
     blueprints = [
@@ -214,12 +214,7 @@ def main():
         ("R-Click", "Erase Cells"),
         ("M-Drag", "Pan Camera"),
         ("T", "Title Screen"),
-     
     ]
-
-    key_brush = {pygame.K_1: 1, pygame.K_2: 2, pygame.K_3: 3, pygame.K_4: 4, pygame.K_5: 5, pygame.K_6: 6}
-    brush_state = 1
-
     
     theme_index = 0
     hud_icons = load_hud_icons(themes[theme_index][0].lower())
@@ -245,8 +240,10 @@ def main():
     generation = 0
     toast_text = ""
     toast_timer = 0
-    max_r = 16
-    min_r = 4
+    slot_sz = hud_icons["slot"].get_width()
+    gap = 8
+    bar_x = (1280-(7*slot_sz + 6*gap))//2
+    bar_y = 612
 
     while running: # main game loop
 
@@ -307,7 +304,8 @@ def main():
                         rep_cost = [8, 16, 36][core_level -1]
                         if coins >= rep_cost:
                             coins -= rep_cost
-                            board[cx -1: cx + 2, cy -1 : cy + 2] = 0
+                            board[arena_mask] = 0
+                            decay[arena_mask] = 0
                             spawn_core(board, cx, cy)
 
                 elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
@@ -337,7 +335,6 @@ def main():
                     sim_delay = max(1, round(12 / SPEED_LEVELS[speed_index]))
                     sim_timer = 0
 
-                
                 elif event.key == pygame.K_ESCAPE: # general close
                     menu_open = False
 
@@ -375,9 +372,9 @@ def main():
                         rep_cost = [8, 16, 36][core_level -1]
                         if coins >= rep_cost:
                             coins -= rep_cost
-                            board[cx - 1 : cx + 2, cy - 1 : cy + 2] = 0
+                            board[arena_mask] = 0
+                            decay[arena_mask] = 0
                             spawn_core(board, cx, cy)
-
                 elif event.button == 1 and game_state == "Build" and not menu_open and can_place:
                     board[gx:gx+w, gy:gy+h][active_stamp > 0] = active_stamp[active_stamp >0]
                     coins -= bp_cost
@@ -410,7 +407,6 @@ def main():
                     _, bg_color, alive_color, dying_color, grid_color = themes[theme_index]
                     color_palette = np.array([bg_color, alive_color, dying_color, (110, 125, 145), (255, 75, 75), (255, 165, 40), (255, 235, 60)], dtype=np.uint8)
                     
-
         left_click, middle_click, right_click = pygame.mouse.get_pressed() # cam and click controls
         
         dx, dy = pygame.mouse.get_rel()
@@ -457,9 +453,6 @@ def main():
                 y = top_px + round((line_y-start_gy) * (scaled_h / vis_h))
                 pygame.draw.line(screen, grid_color, (0, y), (1280, y))
 
-
-        inner_sq = (min_r - 0.5)**2
-        outer_sq = (max_r + 0.5)**2
         for x in range(cx - max_r -1, cx + max_r + 2):
             for y in range(cy - max_r -1, cy + max_r +2):
                 d_here = (x -cx)**2 + (y - cy)**2
@@ -541,10 +534,7 @@ def main():
         screen.blit(price_font.render(f"+{income}", False, (100, 215, 140)), (135, 658))
 
         # slots hotbar at the bottom holdign stamps and stuff
-        slot_sz = hud_icons["slot"].get_width()
-        gap = 8
-        bar_x = (1280-(7*slot_sz + 6*gap))//2
-        bar_y = 612
+
         reinf_on = reinforced_mode and reinforce_ok
 
         slots = []
@@ -574,7 +564,7 @@ def main():
         rep_x = 1280 - slot_sz - 17
         rep_cost = [8, 16, 36][core_level -1]
         screen.blit(hud_icons["slot"], (rep_x, bar_y))
-        screen.blit(hud_icons["anvil"], (rep_x + (slot_sz - hud_icons["anvil"].get_width()) // 2, bar_y + (slot_sz - hud_icons["anvil"].get_height()) // 2))
+        screen.blit(hud_icons["bomb"], (rep_x + (slot_sz - hud_icons["bomb"].get_width()) // 2, bar_y + (slot_sz - hud_icons["bomb"].get_height()) // 2))
         r_txt = price_font.render(f"{rep_cost}c [C]", False, (215, 80, 80) if rep_cost > coins else alive_color)
         screen.blit(r_txt, (rep_x + (slot_sz - r_txt.get_width()) // 2, bar_y + slot_sz + 4))
 
@@ -638,7 +628,6 @@ def main():
             screen.blit(load_surf, load_surf.get_rect(center=load_btn_rect.center).move(0, 5))
             screen.blit(save_surf, save_surf.get_rect(center=save_btn_rect.center).move(0, 5))
             screen.blit(wrap_surf, wrap_surf.get_rect(center=wrap_btn_rect.topleft).move(70, 20))
-
 
         clock.tick(120) # 120 fps so smooth whilst drawing
         pygame.display.update()
